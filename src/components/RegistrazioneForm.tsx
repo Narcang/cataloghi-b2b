@@ -35,6 +35,7 @@ export default function RegistrazioneForm({
   seguitoRaw = '',
   hasInvito,
   ruoloKey,
+  societaIniziale = '',
   ok,
   message,
 }: {
@@ -43,6 +44,7 @@ export default function RegistrazioneForm({
   seguitoRaw?: string
   hasInvito: boolean
   ruoloKey: string | null
+  societaIniziale?: string
   ok: boolean
   message: string
 }) {
@@ -101,6 +103,7 @@ export default function RegistrazioneForm({
                   name="societa"
                   type="text"
                   autoComplete="organization"
+                  defaultValue={societaIniziale}
                   required
                 />
               </div>

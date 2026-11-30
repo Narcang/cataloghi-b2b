@@ -29,12 +29,14 @@ export default async function RegistrazionePage(props: {
 
   let ruoloKey: string | null = null
   let hasInvito = false
+  let societaInvito = ''
   if (tokenRaw) {
     const svc = createServiceRoleSupabase()
     const invito = svc ? await loadInvitoValidato(svc, tokenRaw) : null
     if (invito) {
       hasInvito = true
       ruoloKey = invito.ruolo
+      societaInvito = invito.societa ?? ''
     }
   }
 
@@ -47,6 +49,7 @@ export default async function RegistrazionePage(props: {
         seguitoRaw={hasInvito ? seguitoRaw : ''}
         hasInvito={hasInvito}
         ruoloKey={ruoloKey}
+        societaIniziale={societaInvito}
         ok={ok}
         message={message}
       />

@@ -1,10 +1,13 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { profiloGerarchiaDisplayLabel } from '@/lib/userHierarchy'
 
 export type InvitoValidato = {
   ruolo: string
   associatoA: string | null
   creatoDa: string
   multiUso: boolean
+  /** Nome società dell’entità collegata all’invito, se c’è. */
+  societa: string | null
 }
 
 type InvitoRow = {
@@ -83,10 +86,22 @@ export async function loadInvitoValidato(
     }
   }
 
+  let societa: string | null = null
+  if (associatoA) {
+    const { data: sede } = await svc
+      .from('profili')
+      .select('societa, nome_completo, email, ruolo')
+      .eq('id', associatoA)
+      .maybeSingle()
+    const nome = sede ? profiloGerarchiaDisplayLabel(sede).trim() : ''
+    societa = nome && nome !== 'Utente senza nome' ? nome : null
+  }
+
   return {
     ruolo: invito.ruolo_invitato,
     associatoA,
     creatoDa: invito.creato_da,
     multiUso: invito.multi_uso ?? false,
+    societa,
   }
 }
