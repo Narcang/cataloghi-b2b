@@ -262,7 +262,7 @@ export async function register(formData: FormData) {
     }
 
     revalidatePath('/', 'layout')
-    redirect('/login?message=' + encodeURIComponent('Registrazione completata. Puoi accedere subito con le tue credenziali.'))
+    redirect('/login?ok=1')
   }
 
   // Flusso libero (senza invito valido): usa signUp normale con conferma email

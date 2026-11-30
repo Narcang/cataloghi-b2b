@@ -1209,6 +1209,7 @@ const login = {
     registrazione: 'Richiedi registrazione portale',
     recupero: 'Recupera password',
     sessioneScaduta: 'Sessione scaduta. Accedi di nuovo con email e password.',
+    registrazioneOk: 'Registrazione completata. Puoi accedere subito con le tue credenziali.',
   },
   ru: {
     titolo: 'Вход Ladiva',
@@ -1217,6 +1218,7 @@ const login = {
     registrazione: 'Запросить регистрацию',
     recupero: 'Восстановить пароль',
     sessioneScaduta: 'Сессия истекла. Войдите снова с email и паролем.',
+    registrazioneOk: 'Регистрация завершена. Можете сразу войти со своими данными.',
   },
   en: {
     titolo: 'Ladiva sign in',
@@ -1225,6 +1227,7 @@ const login = {
     registrazione: 'Request portal registration',
     recupero: 'Reset password',
     sessioneScaduta: 'Session expired. Sign in again with email and password.',
+    registrazioneOk: 'Registration complete. You can sign in now with your credentials.',
   },
   es: {
     titolo: 'Acceso Ladiva',
@@ -1233,6 +1236,7 @@ const login = {
     registrazione: 'Solicitar registro en el portal',
     recupero: 'Recuperar contraseña',
     sessioneScaduta: 'Sesión caducada. Vuelve a entrar con email y contraseña.',
+    registrazioneOk: 'Registro completado. Ya puedes entrar con tus credenciales.',
   },
   fr: {
     titolo: 'Connexion Ladiva',
@@ -1241,6 +1245,7 @@ const login = {
     registrazione: 'Demander l’inscription',
     recupero: 'Réinitialiser le mot de passe',
     sessioneScaduta: 'Session expirée. Reconnectez-vous avec e-mail et mot de passe.',
+    registrazioneOk: 'Inscription terminée. Vous pouvez vous connecter tout de suite avec vos identifiants.',
   },
   de: {
     titolo: 'Ladiva-Anmeldung',
@@ -1249,6 +1254,7 @@ const login = {
     registrazione: 'Registrierung anfragen',
     recupero: 'Passwort zurücksetzen',
     sessioneScaduta: 'Sitzung abgelaufen. Bitte erneut mit E-Mail und Passwort anmelden.',
+    registrazioneOk: 'Registrierung abgeschlossen. Sie können sich sofort mit Ihren Zugangsdaten anmelden.',
   },
   nl: {
     titolo: 'Ladiva-login',
@@ -1257,6 +1263,7 @@ const login = {
     registrazione: 'Portaalregistratie aanvragen',
     recupero: 'Wachtwoord herstellen',
     sessioneScaduta: 'Sessie verlopen. Log opnieuw in met e-mail en wachtwoord.',
+    registrazioneOk: 'Registratie voltooid. U kunt meteen inloggen met uw gegevens.',
   },
   el: {
     titolo: 'Είσοδος Ladiva',
@@ -1265,6 +1272,7 @@ const login = {
     registrazione: 'Αίτημα εγγραφής',
     recupero: 'Επαναφορά κωδικού',
     sessioneScaduta: 'Η συνεδρία έληξε. Συνδεθείτε ξανά με email και κωδικό.',
+    registrazioneOk: 'Η εγγραφή ολοκληρώθηκε. Μπορείτε να συνδεθείτε αμέσως με τα στοιχεία σας.',
   },
   pl: {
     titolo: 'Logowanie Ladiva',
@@ -1273,6 +1281,7 @@ const login = {
     registrazione: 'Poproś o rejestrację',
     recupero: 'Resetuj hasło',
     sessioneScaduta: 'Sesja wygasła. Zaloguj się ponownie e-mailem i hasłem.',
+    registrazioneOk: 'Rejestracja zakończona. Możesz od razu zalogować się swoimi danymi.',
   },
   uk: {
     titolo: 'Вхід Ladiva',
@@ -1281,6 +1290,7 @@ const login = {
     registrazione: 'Запит на реєстрацію',
     recupero: 'Скинути пароль',
     sessioneScaduta: 'Сесію завершено. Увійдіть знову з email і паролем.',
+    registrazioneOk: 'Реєстрацію завершено. Можете одразу увійти зі своїми даними.',
   },
 } as const
 

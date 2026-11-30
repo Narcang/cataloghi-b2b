@@ -10,8 +10,9 @@ import { getAppLocale } from '@/lib/localeServer'
 
 export const dynamic = 'force-dynamic'
 
-export default async function LoginPage(props: { searchParams: Promise<{ message: string }> }) {
+export default async function LoginPage(props: { searchParams: Promise<{ message?: string; ok?: string }> }) {
   const searchParams = await props.searchParams
+  const registrazioneOk = searchParams?.ok === '1'
   const locale = await getAppLocale()
   const copy = tLogin(locale)
   const homeCopy = tHome(locale)
@@ -45,11 +46,17 @@ export default async function LoginPage(props: { searchParams: Promise<{ message
                 <Input id="password" name="password" type="password" required />
               </div>
 
-              {searchParams?.message && (
+              {registrazioneOk ? (
+                <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-900 text-center">
+                  {copy.registrazioneOk}
+                </div>
+              ) : null}
+
+              {searchParams?.message && !registrazioneOk ? (
                 <div className="text-sm text-red-500 font-medium mt-2 text-center">
                   {searchParams.message === 'sessione' ? copy.sessioneScaduta : searchParams.message}
                 </div>
-              )}
+              ) : null}
             </CardContent>
             <CardFooter className="flex flex-col gap-2">
               <Button className="w-full bg-[#060d41] text-white hover:bg-[#0a155a]" type="submit">
