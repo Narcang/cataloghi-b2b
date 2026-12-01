@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import { useFormStatus } from 'react-dom'
 import { register } from '@/app/registrazione/actions'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -11,6 +12,20 @@ import { tRuolo } from '@/lib/i18nAdmin'
 import type { AppLocale } from '@/lib/locale'
 import { tutorialPdfHref } from '@/lib/tutorialInvite'
 import { useAppLocale } from '@/lib/useAppLocale'
+
+function PulsanteRegistrazione({ label, pendingLabel }: { label: string; pendingLabel: string }) {
+  const { pending } = useFormStatus()
+  return (
+    <Button
+      className="w-full bg-[#060d41] text-white hover:bg-[#0a155a]"
+      type="submit"
+      disabled={pending}
+      aria-disabled={pending}
+    >
+      {pending ? pendingLabel : label}
+    </Button>
+  )
+}
 
 function flashMessage(copy: ReturnType<typeof tRegistrazione>, message: string): string {
   const known: Record<string, string> = {
@@ -171,9 +186,10 @@ export default function RegistrazioneForm({
               </div>
             </CardContent>
             <CardFooter className="flex flex-col gap-3">
-              <Button className="w-full bg-[#060d41] text-white hover:bg-[#0a155a]" type="submit">
-                {hasInvito ? copy.submitInvito : copy.submit}
-              </Button>
+              <PulsanteRegistrazione
+                label={hasInvito ? copy.submitInvito : copy.submit}
+                pendingLabel={copy.submitPending}
+              />
               <p className="text-xs text-zinc-500 text-center">
                 {hasInvito ? copy.notaInvito : copy.nota}
               </p>

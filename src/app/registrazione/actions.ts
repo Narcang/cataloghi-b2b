@@ -20,6 +20,26 @@ function queryRitorno(token: string, seguito: string): string {
   return parts.length ? `&${parts.join('&')}` : ''
 }
 
+/** Un secondo invio a pochi secondi dal primo non è un’email vecchia: l’account è appena stato creato. */
+const REGISTRAZIONE_DOPPIA_MS = 15 * 60 * 1000
+
+async function idProfiloAppenaCreato(svc: SupabaseClient, email: string): Promise<string | null> {
+  const { data } = await svc
+    .from('profili')
+    .select('id, creato_il')
+    .eq('email', email)
+    .order('creato_il', { ascending: false })
+    .limit(1)
+
+  const row = data?.[0]
+  if (!row?.id || !row.creato_il) return null
+  const nato = new Date(row.creato_il).getTime()
+  if (!Number.isFinite(nato)) return null
+  const eta = Date.now() - nato
+  if (eta < 0 || eta > REGISTRAZIONE_DOPPIA_MS) return null
+  return row.id
+}
+
 /** La sede resta il collegamento diretto; la persona scelta resta in «Seguito da». */
 async function collegaInvitoSeguito(
   svc: SupabaseClient,
@@ -133,17 +153,22 @@ export async function register(formData: FormData) {
     })
 
     if (adminError) {
-      const msg =
+      const giaRegistrata =
         adminError.message.includes('already registered') ||
         adminError.message.includes('already exists') ||
         adminError.message.includes('already been registered')
-          ? 'email_exists'
-          : adminError.message
       const q = queryRitorno(invitoToken, invitoSeguito)
-      redirect('/registrazione?message=' + encodeURIComponent(msg) + q)
+      if (!giaRegistrata) {
+        redirect('/registrazione?message=' + encodeURIComponent(adminError.message) + q)
+      }
+      // Doppio invio (tipico da telefono): il primo ha già creato l’account.
+      newUserId = await idProfiloAppenaCreato(svc, email)
+      if (!newUserId) {
+        redirect('/registrazione?message=' + encodeURIComponent('email_exists') + q)
+      }
+    } else {
+      newUserId = adminUserData?.user?.id ?? null
     }
-
-    newUserId = adminUserData?.user?.id ?? null
 
     if (newUserId) {
       const profiloPatch = {
