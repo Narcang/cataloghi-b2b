@@ -483,6 +483,30 @@ export function selezioneFascia(
   return { sedeId: sede?.id ?? null, personaId: persona?.id ?? null }
 }
 
+/** Collegamenti già scelti, dal più vicino (sede studio) verso l’alto. Solo quelli presenti. */
+export function collegamentiElenco(
+  profilo: ProfiloGerarchiaRow,
+  profili: ProfiloGerarchiaRow[],
+  links: Link[],
+): ProfiloGerarchiaRow[] {
+  const byId = new Map(profili.map((p) => [p.id, p]))
+  const visti = new Set<string>()
+  const out: ProfiloGerarchiaRow[] = []
+  const push = (id: string | null) => {
+    if (!id || id === profilo.id || visti.has(id)) return
+    const row = byId.get(id)
+    if (!row) return
+    visti.add(id)
+    out.push(row)
+  }
+  for (const fascia of [...fasceAssociazione(profilo.ruolo)].reverse()) {
+    const scelta = selezioneFascia(fascia, profilo, profili, links)
+    push(scelta.sedeId)
+    push(scelta.personaId)
+  }
+  return out
+}
+
 export type FasciaScelta = { id: string; sedeId: string | null; personaId: string | null }
 
 export type DiffFasceAssociazione = {

@@ -29,7 +29,7 @@ import { isAgenteLike } from '@/lib/catalogRoles'
 import { isEmailTecnica, ruoloConEmailDiLogin } from '@/lib/emailTecnica'
 import AssociazioneMonteCampi from '@/components/admin/AssociazioneMonteCampi'
 import AreaInteresseCampi from '@/components/admin/AreaInteresseCampi'
-import { fasceAssociazione, regolaAssociazioneMonte, selezioneFascia } from '@/lib/associazioneMonte'
+import { collegamentiElenco, fasceAssociazione, regolaAssociazioneMonte, selezioneFascia } from '@/lib/associazioneMonte'
 
 import { useAppLocale } from '@/lib/useAppLocale'
 import { tDashboard } from '@/lib/i18n'
@@ -1045,6 +1045,10 @@ export default function AdminProfiliPanel({
                 ? inviterRow
                 : null
             const riferimentoInvito = agenteRiferimento ?? venditoreRiferimento
+            const collegamenti =
+              p.ruolo === 'studio' || p.ruolo === 'studio_associato'
+                ? collegamentiElenco(profiloGerarchia, profiliGerarchia, links)
+                : []
             const managerEditSpecializzazione =
               profiloReadOnly &&
               canEditSpecializzazione &&
@@ -1101,11 +1105,15 @@ export default function AdminProfiliPanel({
                       )}
                       <span className="ml-2 text-xs font-normal text-gray-700">
                         {tRuolo(locale, p.ruolo)}
-                        {riferimentoInvito
-                          ? ` · ${dashCopy.associatoA} ${profiloGerarchiaDisplayLabel(riferimentoInvito)} (${tRuolo(locale, riferimentoInvito.ruolo)})`
-                          : agenziaAssociata
-                            ? ` · ${dashCopy.associatoA} ${profiloGerarchiaDisplayLabel(agenziaAssociata)}`
-                            : ''}
+                        {collegamenti.length > 0
+                          ? ` · ${dashCopy.associatoA} ${collegamenti
+                              .map((row) => `${profiloGerarchiaDisplayLabel(row)} (${tRuolo(locale, row.ruolo)})`)
+                              .join(' · ')}`
+                          : riferimentoInvito
+                            ? ` · ${dashCopy.associatoA} ${profiloGerarchiaDisplayLabel(riferimentoInvito)} (${tRuolo(locale, riferimentoInvito.ruolo)})`
+                            : agenziaAssociata
+                              ? ` · ${dashCopy.associatoA} ${profiloGerarchiaDisplayLabel(agenziaAssociata)}`
+                              : ''}
                         {p.registrazione_approvata === false ? ` · ${copy.inAttesa}` : ''}
                       </span>
                     </span>
