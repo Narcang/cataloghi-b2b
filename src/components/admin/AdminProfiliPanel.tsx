@@ -1347,6 +1347,45 @@ export default function AdminProfiliPanel({
                             >
                               {savingId === p.id || isRefreshing ? copy.salvataggio : copy.salvaProfilo}
                             </button>
+                            {canCreateAssociati &&
+                            (p.ruolo === 'studio' || p.ruolo === 'studio_associato') &&
+                            isEmailTecnica(p.email) ? (
+                              <button
+                                type="button"
+                                disabled={deletingId === p.id || savingId !== null || isRefreshing}
+                                onClick={(e) => {
+                                  const form = e.currentTarget.closest('form')
+                                  const email = (
+                                    form?.querySelector<HTMLInputElement>('input[name="email"]')?.value ?? ''
+                                  )
+                                    .trim()
+                                    .toLowerCase()
+                                  const password = (
+                                    form?.querySelector<HTMLInputElement>('input[name="password_accesso"]')?.value ?? ''
+                                  ).trim()
+                                  if (!email.includes('@') || isEmailTecnica(email)) {
+                                    setMessage(null)
+                                    setError('Per abilitare lo studio inserisci un’email di login vera')
+                                    return
+                                  }
+                                  if (password.length < 6) {
+                                    setMessage(null)
+                                    setError('La password deve contenere almeno 6 caratteri')
+                                    return
+                                  }
+                                  setSavingId(p.id)
+                                  void postUpdate({
+                                    profilo_id: p.id,
+                                    email,
+                                    password,
+                                    registrazione_approvata: true,
+                                  }).finally(() => setSavingId(null))
+                                }}
+                                className="h-9 rounded-md border border-[#060d41] bg-white px-3 text-sm font-semibold text-[#060d41] hover:bg-zinc-50 disabled:opacity-50"
+                              >
+                                Imposta password
+                              </button>
+                            ) : null}
                             {canDeleteUtenti && p.ruolo !== 'admin' && p.id !== currentUserId ? (
                               <button
                                 type="button"
