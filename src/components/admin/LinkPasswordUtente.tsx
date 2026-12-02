@@ -1,12 +1,22 @@
 'use client'
 
-import { useState } from 'react'
+import { useRef, useState } from 'react'
+import { isEmailTecnica } from '@/lib/emailTecnica'
 
 type Props = {
   email: string
+  profiloId?: string
+  /** Account tecnico: l'email di login si legge dal campo della scheda. */
+  abilitaConEmailScheda?: boolean
 }
 
-export default function LinkPasswordUtente({ email }: Props) {
+function emailDallaScheda(nodo: HTMLElement | null): string {
+  const form = nodo?.closest('form')
+  return (form?.querySelector<HTMLInputElement>('input[name="email"]')?.value ?? '').trim().toLowerCase()
+}
+
+export default function LinkPasswordUtente({ email, profiloId, abilitaConEmailScheda = false }: Props) {
+  const radice = useRef<HTMLDivElement>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [message, setMessage] = useState<string | null>(null)
@@ -15,6 +25,42 @@ export default function LinkPasswordUtente({ email }: Props) {
   const [password, setPassword] = useState('')
   const [passwordLoading, setPasswordLoading] = useState(false)
 
+  function loginDaUsare(): string | null {
+    if (!abilitaConEmailScheda) return email
+    const login = emailDallaScheda(radice.current)
+    if (!login.includes('@') || isEmailTecnica(login)) {
+      setError('Per abilitare lo studio inserisci un’email di login vera')
+      setMessage(null)
+      return null
+    }
+    if (!profiloId) {
+      setError('Profilo non trovato')
+      setMessage(null)
+      return null
+    }
+    return login
+  }
+
+  async function salvaEmailLogin(login: string): Promise<boolean> {
+    const res = await fetch('/api/admin/profili/update', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'same-origin',
+      body: JSON.stringify({
+        profilo_id: profiloId,
+        email: login,
+        registrazione_approvata: true,
+      }),
+    })
+    const data = (await res.json().catch(() => null)) as { ok?: boolean; message?: string } | null
+    if (!res.ok || !data?.ok) {
+      setError(data?.message ?? 'Email di login non aggiornata')
+      setMessage(null)
+      return false
+    }
+    return true
+  }
+
   async function genera() {
     setLoading(true)
     setError(null)
@@ -22,11 +68,14 @@ export default function LinkPasswordUtente({ email }: Props) {
     setCopied(false)
     setRecoveryLink(null)
     try {
+      const destinazione = loginDaUsare()
+      if (!destinazione) return
+      if (abilitaConEmailScheda && !(await salvaEmailLogin(destinazione))) return
       const res = await fetch('/api/admin/profili/link-password', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'same-origin',
-        body: JSON.stringify({ email }),
+        body: JSON.stringify({ email: destinazione }),
       })
       const data = (await res.json().catch(() => null)) as {
         ok?: boolean
@@ -57,12 +106,26 @@ export default function LinkPasswordUtente({ email }: Props) {
     setMessage(null)
     setRecoveryLink(null)
     try {
-      const res = await fetch('/api/admin/profili/link-password', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'same-origin',
-        body: JSON.stringify({ email, password }),
-      })
+      const destinazione = loginDaUsare()
+      if (!destinazione) return
+      const res = abilitaConEmailScheda
+        ? await fetch('/api/admin/profili/update', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'same-origin',
+            body: JSON.stringify({
+              profilo_id: profiloId,
+              email: destinazione,
+              password,
+              registrazione_approvata: true,
+            }),
+          })
+        : await fetch('/api/admin/profili/link-password', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'same-origin',
+            body: JSON.stringify({ email: destinazione, password }),
+          })
       const data = (await res.json().catch(() => null)) as { ok?: boolean; message?: string } | null
       if (!res.ok || !data?.ok) {
         setError(data?.message ?? 'Password non impostata')
@@ -88,7 +151,7 @@ export default function LinkPasswordUtente({ email }: Props) {
   }
 
   return (
-    <div className="space-y-2">
+    <div ref={radice} className="space-y-2">
       <div className="flex flex-wrap items-center gap-2">
         <input
           type="text"
