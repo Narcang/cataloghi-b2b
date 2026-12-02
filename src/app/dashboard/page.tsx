@@ -522,7 +522,7 @@ export default async function Dashboard(props: {
           </div>
         ) : null}
 
-        {showFullDashboard && (isAgenzia || isVenditoreLikeRole || isBackOffice || isStudio) && associatiPiattiOwnerProfile && (
+        {showFullDashboard && (isAgenzia || isBackOffice || isStudio) && associatiPiattiOwnerProfile && (
           <AssociatiPiattiPanel
             ownerProfile={associatiPiattiOwnerProfile}
             viewerRole={
@@ -588,38 +588,36 @@ export default async function Dashboard(props: {
           />
         ) : null}
 
-        {showFullDashboard && !isManager && (isAgenzia || isRivenditore) && user && (
+        {showFullDashboard && !isManager && isAgenzia && user && (
           <section className="border border-black rounded-2xl bg-white p-6 space-y-8">
             <div>
               <h2 className="text-xl text-zinc-900 font-medium mb-1">
-                {isAgenzia ? copy.inserisciAgente : copy.inserisciVenditore}
+                {copy.inserisciAgente}
               </h2>
               <p className="text-sm text-zinc-500 mb-4">
-                {isAgenzia ? copy.inserisciAgenteHelp : copy.inserisciVenditoreHelp}
+                {copy.inserisciAgenteHelp}
               </p>
               <CreaAssociatoManuale
                 parentId={user.id}
                 parentLabel={profilo?.societa || profilo?.nome_completo || copy.ilTuoProfilo}
-                ruoloNuovo={isAgenzia ? 'agente' : 'distributore'}
+                ruoloNuovo="agente"
                 societaBloccata={profilo?.societa ?? undefined}
               />
             </div>
-            {isAgenzia ? (
-              <div>
-                <h2 className="text-xl text-zinc-900 font-medium mb-1">
-                  {copy.inserisciBackOffice}
-                </h2>
-                <p className="text-sm text-zinc-500 mb-4">
-                  {copy.inserisciBackOfficeHelp}
-                </p>
-                <CreaAssociatoManuale
-                  parentId={user.id}
-                  parentLabel={profilo?.societa || profilo?.nome_completo || copy.ilTuoProfilo}
-                  ruoloNuovo="back_office"
-                  societaBloccata={profilo?.societa ?? undefined}
-                />
-              </div>
-            ) : null}
+            <div>
+              <h2 className="text-xl text-zinc-900 font-medium mb-1">
+                {copy.inserisciBackOffice}
+              </h2>
+              <p className="text-sm text-zinc-500 mb-4">
+                {copy.inserisciBackOfficeHelp}
+              </p>
+              <CreaAssociatoManuale
+                parentId={user.id}
+                parentLabel={profilo?.societa || profilo?.nome_completo || copy.ilTuoProfilo}
+                ruoloNuovo="back_office"
+                societaBloccata={profilo?.societa ?? undefined}
+              />
+            </div>
           </section>
         )}
 
@@ -674,7 +672,7 @@ export default async function Dashboard(props: {
           </section>
         )}
 
-        {showFullDashboard && !isManager && user && !isFree && ruoloCorrente !== 'agente' && (
+        {showFullDashboard && !isManager && user && !isFree && ruoloCorrente !== 'agente' && !isVenditoreLikeRole && (
           <section id="contatti">
             <div className="flex items-center justify-between mb-8 border-b border-black pb-4">
               <h2 className="text-3xl md:text-4xl tracking-tight text-zinc-100 flex items-center gap-3 font-sans">
