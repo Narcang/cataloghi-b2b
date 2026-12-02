@@ -522,7 +522,7 @@ export default async function Dashboard(props: {
           </div>
         ) : null}
 
-        {showFullDashboard && (isAgenzia || isVenditoreLikeRole || isAgente || isStudio) && associatiPiattiOwnerProfile && (
+        {showFullDashboard && (isAgenzia || isVenditoreLikeRole || isBackOffice || isStudio) && associatiPiattiOwnerProfile && (
           <AssociatiPiattiPanel
             ownerProfile={associatiPiattiOwnerProfile}
             viewerRole={
@@ -642,7 +642,7 @@ export default async function Dashboard(props: {
           </section>
         )}
 
-        {showFullDashboard && (isAgenzia || isAgente) && !isManager && user && (
+        {showFullDashboard && (isAgenzia || isBackOffice) && !isManager && user && (
           <AdminProfiliPanel
             currentUserId={user.id}
             profiliPendenti={[]}
@@ -674,7 +674,7 @@ export default async function Dashboard(props: {
           </section>
         )}
 
-        {showFullDashboard && !isManager && user && !isFree && (
+        {showFullDashboard && !isManager && user && !isFree && ruoloCorrente !== 'agente' && (
           <section id="contatti">
             <div className="flex items-center justify-between mb-8 border-b border-black pb-4">
               <h2 className="text-3xl md:text-4xl tracking-tight text-zinc-100 flex items-center gap-3 font-sans">

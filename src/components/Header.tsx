@@ -164,7 +164,9 @@ export default function Header() {
   const visibleBaseItems = user
     ? menuItemsBase(labels).filter((item) => item.href !== '/registrazione')
     : menuItemsBase(labels)
-  const menuItems: MenuItem[] = [catalogMenuItem, ...visibleBaseItems]
+  const menuItems: MenuItem[] = [catalogMenuItem, ...visibleBaseItems].filter(
+    (item) => profiloRuolo !== 'agente' || item.href !== '/dashboard#contatti',
+  )
   const gestioneUtentiHref =
     profiloRuolo === 'admin' || profiloRuolo === 'manager'
       ? '/dashboard/gestione-utenti'
@@ -259,6 +261,7 @@ export default function Header() {
                     className="ladiva-dropdown-menu ladiva-account-dropdown-panel"
                     role="menu"
                   >
+                    {profiloRuolo !== 'agente' ? (
                     <Link
                       href={gestioneUtentiHref}
                       prefetch={false}
@@ -269,6 +272,7 @@ export default function Header() {
                       <Users size={16} aria-hidden />
                       {labels.gestioneUtenti}
                     </Link>
+                    ) : null}
                     {profiloRuolo === 'admin' && (
                       <Link
                         href="/dashboard/gestione-cataloghi"
