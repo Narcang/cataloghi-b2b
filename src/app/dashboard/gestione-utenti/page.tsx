@@ -3,7 +3,7 @@ import { createServiceRoleSupabase } from '@/utils/supabase/service-role'
 import { getAdminDataSupabase } from '@/lib/mercatoServer'
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
-import { ArrowLeft } from 'lucide-react'
+import { ArrowLeft, Download } from 'lucide-react'
 import Header from '@/components/Header'
 import AdminProfiliPanel, { type ProfiloGestioneRow } from '@/components/admin/AdminProfiliPanel'
 import GerarchiaUtentiTree from '@/components/admin/GerarchiaUtentiTree'
@@ -370,6 +370,16 @@ export default async function GestioneUtentiPage(props: {
                 {copy.applica}
               </button>
             </form>
+          </div>
+          <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-zinc-200 pt-4">
+            <a
+              href="/api/admin/profili/export-mailing"
+              className="inline-flex h-10 items-center gap-2 rounded-lg border border-black bg-white px-4 text-sm font-semibold text-[#060d41] hover:bg-zinc-50"
+            >
+              <Download size={16} aria-hidden />
+              {copy.esportaMailing}
+            </a>
+            <p className="text-sm text-zinc-600">{copy.esportaMailingHelp}</p>
           </div>
         </section>
 
