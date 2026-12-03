@@ -71,6 +71,7 @@ type HierarchyLookup = {
   agentePerRivenditore: Map<string, ProfiloGerarchiaRow | null>
   agentePerStudio: Map<string, ProfiloGerarchiaRow | null>
   appartieneSede: Map<string, boolean>
+  appartieneRivenditore: Map<string, boolean>
   childrenByParent: Map<string, ProfiloGerarchiaRow[]>
 }
 
@@ -136,6 +137,7 @@ function createHierarchyLookup(
     agentePerRivenditore: new Map(),
     agentePerStudio: new Map(),
     appartieneSede: new Map(),
+    appartieneRivenditore: new Map(),
     childrenByParent: new Map(),
   }
 }
@@ -1200,6 +1202,27 @@ function appartieneASedeStudio(
   return result
 }
 
+/** Venditore o promoter già sotto un rivenditore: non va ripetuto sotto agente o agenzia. */
+function appartieneARivenditore(child: ProfiloGerarchiaRow, lookup: HierarchyLookup): boolean {
+  if (child.ruolo !== 'distributore' && child.ruolo !== 'partner_dipendente') return false
+  const cached = lookup.appartieneRivenditore.get(child.id)
+  if (cached !== undefined) return cached
+  const inviter = lookup.byId.get(child.invitato_da ?? '')
+  if (inviter?.ruolo === 'rivenditore') {
+    lookup.appartieneRivenditore.set(child.id, true)
+    return true
+  }
+  for (const otherId of lookup.neighbors.get(child.id) ?? []) {
+    const other = lookup.byId.get(otherId)
+    if (other?.ruolo === 'rivenditore') {
+      lookup.appartieneRivenditore.set(child.id, true)
+      return true
+    }
+  }
+  lookup.appartieneRivenditore.set(child.id, false)
+  return false
+}
+
 function isDirectChild(
   parentId: string,
   parentProfile: ProfiloGerarchiaRow,
@@ -1210,6 +1233,14 @@ function isDirectChild(
   const lookup = lookupOf(profili, links)
   const expectedRoles = CHILD_ROLES_BY_PARENT[parentProfile.ruolo] ?? []
   if (!expectedRoles.includes(child.ruolo)) return false
+  if (
+    (child.ruolo === 'distributore' || child.ruolo === 'partner_dipendente') &&
+    parentProfile.ruolo !== 'rivenditore' &&
+    parentProfile.ruolo !== 'distributore' &&
+    appartieneARivenditore(child, lookup)
+  ) {
+    return false
+  }
   if (
     child.ruolo === 'studio_associato' &&
     parentProfile.ruolo !== 'studio' &&
