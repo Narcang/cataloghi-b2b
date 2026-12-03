@@ -263,7 +263,6 @@ export default function Header() {
                     className="ladiva-dropdown-menu ladiva-account-dropdown-panel"
                     role="menu"
                   >
-                    {!soloStrutturaEInviti ? (
                     <Link
                       href={gestioneUtentiHref}
                       prefetch={false}
@@ -274,7 +273,6 @@ export default function Header() {
                       <Users size={16} aria-hidden />
                       {labels.gestioneUtenti}
                     </Link>
-                    ) : null}
                     {profiloRuolo === 'admin' && (
                       <Link
                         href="/dashboard/gestione-cataloghi"
