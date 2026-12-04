@@ -4,8 +4,23 @@ import Link from 'next/link'
 import { ArrowLeft, Download } from 'lucide-react'
 import Header from '@/components/Header'
 import { getAppLocale } from '@/lib/localeServer'
-import { tAdmin } from '@/lib/i18nAdmin'
+import { tAdmin, tRuolo } from '@/lib/i18nAdmin'
 import { tHeader } from '@/lib/i18n'
+
+const RUOLI_MAILING = [
+  'all',
+  'admin',
+  'manager',
+  'agenzia',
+  'agente',
+  'back_office',
+  'rivenditore',
+  'distributore',
+  'partner_dipendente',
+  'studio',
+  'studio_associato',
+  'free',
+] as const
 
 export const dynamic = 'force-dynamic'
 
@@ -42,13 +57,32 @@ export default async function MailingListPage() {
           {labels.mailingList}
         </h1>
         <p className="text-sm text-zinc-600 mt-2 max-w-2xl">{copy.esportaMailingHelp}</p>
-        <a
-          href="/api/admin/profili/export-mailing"
-          className="mt-8 inline-flex h-10 items-center gap-2 rounded-lg bg-[#060d41] px-4 text-sm font-semibold text-white hover:bg-[#0a155a] transition-colors"
-        >
-          <Download size={16} aria-hidden />
-          {copy.esportaMailing}
-        </a>
+        <form action="/api/admin/profili/export-mailing" method="get" className="mt-8 flex flex-wrap items-end gap-3">
+          <div className="flex flex-col gap-1">
+            <label htmlFor="mailing-ruolo" className="text-xs font-medium uppercase tracking-wide text-zinc-600">
+              {copy.campoRuolo}
+            </label>
+            <select
+              id="mailing-ruolo"
+              name="ruolo"
+              defaultValue="all"
+              className="h-10 min-w-[14rem] rounded-lg border border-black bg-zinc-50 px-3 text-sm text-zinc-900"
+            >
+              {RUOLI_MAILING.map((value) => (
+                <option key={value} value={value}>
+                  {tRuolo(locale, value)}
+                </option>
+              ))}
+            </select>
+          </div>
+          <button
+            type="submit"
+            className="inline-flex h-10 items-center gap-2 rounded-lg bg-[#060d41] px-4 text-sm font-semibold text-white hover:bg-[#0a155a] transition-colors"
+          >
+            <Download size={16} aria-hidden />
+            {copy.esportaMailing}
+          </button>
+        </form>
       </main>
     </div>
   )

@@ -1,9 +1,23 @@
-import { NextResponse } from 'next/server'
+import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/utils/supabase/server'
 import { createServiceRoleSupabase } from '@/utils/supabase/service-role'
 import { isEmailTecnica } from '@/lib/emailTecnica'
 
 export const dynamic = 'force-dynamic'
+
+const RUOLI_EXPORT = new Set([
+  'admin',
+  'manager',
+  'agenzia',
+  'agente',
+  'back_office',
+  'rivenditore',
+  'distributore',
+  'partner_dipendente',
+  'studio',
+  'studio_associato',
+  'free',
+])
 
 const PAGE = 1000
 const MAX_ROWS = 20000
@@ -20,7 +34,13 @@ function cella(value: string): string {
   return `"${sicura.replace(/"/g, '""')}"`
 }
 
-export async function GET() {
+export async function GET(request: NextRequest) {
+  const richiesto = request.nextUrl.searchParams.get('ruolo')?.trim() ?? ''
+  const ruoloFiltro = richiesto && richiesto !== 'all' ? richiesto : ''
+  if (ruoloFiltro && !RUOLI_EXPORT.has(ruoloFiltro)) {
+    return NextResponse.json({ error: 'ruolo' }, { status: 400 })
+  }
+
   const supabase = await createClient()
   const {
     data: { user },
@@ -36,11 +56,12 @@ export async function GET() {
   const db = createServiceRoleSupabase() ?? supabase
   const righe: Riga[] = []
   for (let from = 0; from < MAX_ROWS; from += PAGE) {
-    const { data, error } = await db
+    let query = db
       .from('profili')
       .select('nome_completo, societa, email')
       .order('id', { ascending: true })
-      .range(from, from + PAGE - 1)
+    if (ruoloFiltro) query = query.eq('ruolo', ruoloFiltro)
+    const { data, error } = await query.range(from, from + PAGE - 1)
     if (error) return NextResponse.json({ error: 'query' }, { status: 500 })
     const batch = (data ?? []) as Riga[]
     righe.push(...batch)
@@ -66,10 +87,13 @@ export async function GET() {
   ].join('\r\n')
 
   const oggi = new Date().toISOString().slice(0, 10)
+  const nomeFile = ruoloFiltro
+    ? `mailing-list-${ruoloFiltro}-${oggi}.csv`
+    : `mailing-list-${oggi}.csv`
   return new NextResponse(`\uFEFF${csv}`, {
     headers: {
       'Content-Type': 'text/csv; charset=utf-8',
-      'Content-Disposition': `attachment; filename="mailing-list-${oggi}.csv"`,
+      'Content-Disposition': `attachment; filename="${nomeFile}"`,
       'Cache-Control': 'no-store',
     },
   })
