@@ -1,11 +1,15 @@
 import { createClient } from '@/utils/supabase/server'
+import { createServiceRoleSupabase } from '@/utils/supabase/service-role'
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
 import { ArrowLeft, Download } from 'lucide-react'
 import Header from '@/components/Header'
+import CruscottoAccessi from '@/components/admin/CruscottoAccessi'
+import { buildCruscottoRighe } from '@/lib/cruscottoAccessi'
 import { getAppLocale } from '@/lib/localeServer'
 import { tAdmin, tRuolo } from '@/lib/i18nAdmin'
 import { tHeader } from '@/lib/i18n'
+import { profiloToGerarchiaRow } from '@/lib/userHierarchy'
 
 const RUOLI_MAILING = [
   'all',
@@ -42,6 +46,33 @@ export default async function MailingListPage() {
   const locale = await getAppLocale()
   const copy = tAdmin(locale)
   const labels = tHeader(locale)
+  const db = createServiceRoleSupabase() ?? supabase
+  const [{ data: profiliCruscotto }, { data: linksCruscotto }] = await Promise.all([
+    db
+      .from('profili')
+      .select('id, nome_completo, societa, email, area_geografica, ruolo, invitato_da, registrazione_approvata, seguito_da')
+      .neq('ruolo', 'free')
+      .limit(2000),
+    db.from('connessioni_utente_operatore').select('utente_id, operatore_id').limit(2000),
+  ])
+  const righeCruscotto = buildCruscottoRighe(
+    (profiliCruscotto ?? []).map((p) =>
+      profiloToGerarchiaRow(
+        {
+          id: p.id,
+          nome_completo: p.nome_completo,
+          societa: p.societa,
+          email: p.email,
+          area_geografica: p.area_geografica,
+          ruolo: p.ruolo,
+          registrazione_approvata: p.registrazione_approvata,
+          seguito_da: p.seguito_da,
+        },
+        p.invitato_da,
+      ),
+    ),
+    linksCruscotto ?? [],
+  )
 
   return (
     <div className="ladiva-root ladiva-root-app-dark min-h-screen flex flex-col">
@@ -83,6 +114,8 @@ export default async function MailingListPage() {
             {copy.esportaMailing}
           </button>
         </form>
+
+        <CruscottoAccessi righe={righeCruscotto} />
       </main>
     </div>
   )
