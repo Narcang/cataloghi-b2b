@@ -13,7 +13,7 @@ import {
 
 type LinkOperatore = { utente_id: string; operatore_id: string }
 
-export type CruscottoSezione = 'agenti' | 'rivenditori' | 'studi'
+export type CruscottoSezione = 'agenti' | 'venditori' | 'studi'
 
 export type CruscottoRiga = {
   id: string
@@ -31,7 +31,7 @@ export type CruscottoRiga = {
 const SOGLIA_GIORNI: Record<string, number> = {
   agente: 10,
   back_office: 10,
-  rivenditore: 15,
+  distributore: 15,
   studio: 30,
   studio_associato: 30,
 }
@@ -159,12 +159,14 @@ export function buildCruscottoRighe(
       righe.push(riga(profilo, 'agenti', gruppiDi(agenzia, profili, links), null))
       continue
     }
-    if (profilo.ruolo === 'rivenditore') {
-      const agente = agenteCheSegueRivenditore(profilo, profili, links)
-      const agenzia =
-        resolveAgenziaParentForRivenditore(profilo, profili, links) ??
-        (agente ? resolveAgenziaParentForAgent(agente, profili, links) : null)
-      righe.push(riga(profilo, 'rivenditori', gruppiDi(agenzia, profili, links), agente))
+    if (profilo.ruolo === 'distributore') {
+      const rivenditore = resolveRivenditoreParentForDistributore(profilo, profili, links)
+      const agente = rivenditore ? agenteCheSegueRivenditore(rivenditore, profili, links) : null
+      const agenzia = rivenditore
+        ? (resolveAgenziaParentForRivenditore(rivenditore, profili, links) ??
+          (agente ? resolveAgenziaParentForAgent(agente, profili, links) : null))
+        : null
+      righe.push(riga(profilo, 'venditori', gruppiDi(agenzia, profili, links), rivenditore))
       continue
     }
     if (profilo.ruolo === 'studio' || profilo.ruolo === 'studio_associato') {

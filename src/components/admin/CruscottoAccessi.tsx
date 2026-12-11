@@ -16,7 +16,7 @@ type Props = {
   righe: CruscottoRiga[]
 }
 
-const SEZIONI: CruscottoSezione[] = ['agenti', 'rivenditori', 'studi']
+const SEZIONI: CruscottoSezione[] = ['agenti', 'venditori', 'studi']
 
 function confronta(a: string, b: string): number {
   return a.localeCompare(b, 'it', { sensitivity: 'base' })
@@ -95,7 +95,7 @@ export default function CruscottoAccessi({ righe }: Props) {
 
   const etichettaSezione = (value: CruscottoSezione) => {
     if (value === 'agenti') return copy.cruscottoAgenti
-    if (value === 'rivenditori') return copy.cruscottoRivenditori
+    if (value === 'venditori') return copy.cruscottoVenditori
     return copy.cruscottoStudi
   }
 
