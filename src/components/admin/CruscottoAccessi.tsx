@@ -1,9 +1,11 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
+import FiltroIniziale from '@/components/admin/FiltroIniziale'
 import { useAppLocale } from '@/lib/useAppLocale'
 import { tAdmin, tRuolo } from '@/lib/i18nAdmin'
 import { formatUltimoAccessoOrario } from '@/lib/ultimoAccessoUtenti'
+import { conteggiIniziali, inizialeElencoProfilo } from '@/lib/userHierarchy'
 import {
   statoUltimoAccessoCruscotto,
   type CruscottoRiga,
@@ -30,8 +32,7 @@ export default function CruscottoAccessi({ righe }: Props) {
   const locale = useAppLocale()
   const copy = tAdmin(locale)
   const [sezione, setSezione] = useState<CruscottoSezione>('agenti')
-  const [managerId, setManagerId] = useState('')
-  const [agenziaId, setAgenziaId] = useState('')
+  const [iniziale, setIniziale] = useState<string | null>(null)
   const [accessi, setAccessi] = useState<Record<string, string> | null>(null)
 
   useEffect(() => {
@@ -52,32 +53,15 @@ export default function CruscottoAccessi({ righe }: Props) {
 
   const dellaSezione = useMemo(() => righe.filter((riga) => riga.sezione === sezione), [righe, sezione])
 
-  const managerOptions = useMemo(() => {
-    const map = new Map<string, string>()
-    for (const riga of dellaSezione) {
-      if (!riga.managerId || map.has(riga.managerId)) continue
-      map.set(riga.managerId, riga.managerLabel)
-    }
-    return [...map.entries()].sort((a, b) => confronta(a[1], b[1]))
-  }, [dellaSezione])
-
-  const agenziaOptions = useMemo(() => {
-    const map = new Map<string, string>()
-    for (const riga of dellaSezione) {
-      if (managerId && riga.managerId !== managerId) continue
-      if (!riga.agenziaId || map.has(riga.agenziaId)) continue
-      map.set(riga.agenziaId, riga.agenziaLabel)
-    }
-    return [...map.entries()].sort((a, b) => confronta(a[1], b[1]))
-  }, [dellaSezione, managerId])
+  const conteggi = useMemo(
+    () => conteggiIniziali(dellaSezione.map((riga) => ({ societa: riga.nome }))),
+    [dellaSezione],
+  )
 
   const filtrate = useMemo(() => {
-    return dellaSezione.filter((riga) => {
-      if (managerId && riga.managerId !== managerId) return false
-      if (agenziaId && riga.agenziaId !== agenziaId) return false
-      return true
-    })
-  }, [dellaSezione, managerId, agenziaId])
+    if (!iniziale) return dellaSezione
+    return dellaSezione.filter((riga) => inizialeElencoProfilo({ societa: riga.nome }) === iniziale)
+  }, [dellaSezione, iniziale])
 
   const gruppi = useMemo(() => {
     const byManager = new Map<string, { label: string; agenzie: Map<string, { label: string; righe: CruscottoRiga[] }> }>()
@@ -115,15 +99,9 @@ export default function CruscottoAccessi({ righe }: Props) {
     return copy.cruscottoStudi
   }
 
-  function cambiaManager(value: string) {
-    setManagerId(value)
-    setAgenziaId('')
-  }
-
   function cambiaSezione(value: CruscottoSezione) {
     setSezione(value)
-    setManagerId('')
-    setAgenziaId('')
+    setIniziale(null)
   }
 
   return (
@@ -131,16 +109,16 @@ export default function CruscottoAccessi({ righe }: Props) {
       <h2 className="text-3xl md:text-4xl font-semibold text-zinc-900 tracking-tight">{copy.cruscotto}</h2>
       <p className="text-sm text-zinc-600 mt-2 max-w-2xl">{copy.cruscottoHelp}</p>
 
-      <div className="mt-6 flex flex-wrap items-end gap-3">
+      <div className="mt-6 space-y-4">
         <div className="flex flex-col gap-1">
-          <label htmlFor="cruscotto-sezione" className="text-xs font-medium uppercase tracking-wide text-zinc-600">
+          <label htmlFor="cruscotto-ruolo" className="text-xs font-medium uppercase tracking-wide text-zinc-600">
             {copy.cruscottoSezione}
           </label>
           <select
-            id="cruscotto-sezione"
+            id="cruscotto-ruolo"
             value={sezione}
             onChange={(event) => cambiaSezione(event.target.value as CruscottoSezione)}
-            className="h-10 min-w-[14rem] rounded-lg border border-black bg-zinc-50 px-3 text-sm text-zinc-900"
+            className="h-10 w-full max-w-xs rounded-lg border border-black bg-zinc-50 px-3 text-sm text-zinc-900"
           >
             {SEZIONI.map((value) => (
               <option key={value} value={value}>
@@ -149,42 +127,16 @@ export default function CruscottoAccessi({ righe }: Props) {
             ))}
           </select>
         </div>
-        <div className="flex flex-col gap-1">
-          <label htmlFor="cruscotto-manager" className="text-xs font-medium uppercase tracking-wide text-zinc-600">
-            {copy.cruscottoManager}
-          </label>
-          <select
-            id="cruscotto-manager"
-            value={managerId}
-            onChange={(event) => cambiaManager(event.target.value)}
-            className="h-10 min-w-[14rem] rounded-lg border border-black bg-zinc-50 px-3 text-sm text-zinc-900"
-          >
-            <option value="">{copy.cruscottoTuttiManager}</option>
-            {managerOptions.map(([id, label]) => (
-              <option key={id} value={id}>
-                {label}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div className="flex flex-col gap-1">
-          <label htmlFor="cruscotto-agenzia" className="text-xs font-medium uppercase tracking-wide text-zinc-600">
-            {copy.cruscottoAgenzia}
-          </label>
-          <select
-            id="cruscotto-agenzia"
-            value={agenziaId}
-            onChange={(event) => setAgenziaId(event.target.value)}
-            className="h-10 min-w-[14rem] rounded-lg border border-black bg-zinc-50 px-3 text-sm text-zinc-900"
-          >
-            <option value="">{copy.cruscottoTutteAgenzie}</option>
-            {agenziaOptions.map(([id, label]) => (
-              <option key={id} value={id}>
-                {label}
-              </option>
-            ))}
-          </select>
-        </div>
+        {dellaSezione.length > 0 ? (
+          <FiltroIniziale
+            counts={conteggi}
+            valore={iniziale}
+            onChange={setIniziale}
+            etichetta={copy.filtraPerIniziale}
+            tutte={copy.tutteIniziali}
+            altre={copy.altreIniziali}
+          />
+        ) : null}
       </div>
 
       {gruppi.length === 0 ? (
