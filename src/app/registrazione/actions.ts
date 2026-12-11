@@ -269,7 +269,7 @@ export async function register(formData: FormData) {
         // Se un agente sceglie un cliente dell'agenzia nell'invito, quel cliente
         // diventa anche un suo collegamento diretto nella struttura organizzativa.
         if (
-          creatore?.ruolo === 'agente' &&
+          (creatore?.ruolo === 'agente' || creatore?.ruolo === 'back_office') &&
           parentScelto &&
           (parentScelto.ruolo === 'rivenditore' || parentScelto.ruolo === 'studio')
         ) {

@@ -6,6 +6,7 @@ import {
   puoInvitare,
   seguitoAppartieneASede,
 } from '@/lib/inviteHierarchy'
+import { propagaAssociazioneSede } from '@/lib/propagaSeguitoSede'
 import {
   chiSegueQuestoProfilo,
   filterProfiliInHierarchySubtree,
@@ -20,6 +21,104 @@ function jsonResponse(ok: boolean, message: string, status: number, data?: Recor
 
 function pulisci(value: unknown): string {
   return String(value ?? '').trim()
+}
+
+const RUOLI_CREA_RIVENDITORE = new Set(['admin', 'manager', 'agente', 'back_office'])
+
+type DbInviti = NonNullable<ReturnType<typeof createServiceRoleSupabase>>
+
+/** Rivenditore scritto nell'invito di un venditore: se il nome c'è già, si riusa. */
+async function rivenditorePerInvitoVenditore(
+  svc: DbInviti,
+  callerId: string,
+  callerRuolo: string,
+  societa: string,
+): Promise<{ id: string; creato: boolean } | { message: string }> {
+  const nome = societa.trim().slice(0, 180)
+  if (!nome) return { message: 'Scrivi la società del rivenditore' }
+  const key = nome.toLocaleLowerCase('it')
+
+  const [{ data: profili }, { data: links }] = await Promise.all([
+    svc
+      .from('profili')
+      .select('id, nome_completo, societa, email, area_geografica, ruolo, invitato_da, registrazione_approvata, seguito_da')
+      .neq('ruolo', 'free')
+      .limit(2000),
+    svc.from('connessioni_utente_operatore').select('utente_id, operatore_id').limit(2000),
+  ])
+  const rows = (profili ?? []) as ProfiloGerarchiaRow[]
+  const linkRows = links ?? []
+
+  let esistenti = rows.filter(
+    (row) =>
+      row.ruolo === 'rivenditore' &&
+      (row.societa || row.nome_completo || '').trim().toLocaleLowerCase('it') === key,
+  )
+  if (callerRuolo === 'agente' || callerRuolo === 'back_office') {
+    const caller = rows.find((row) => row.id === callerId)
+    const agenzia = caller ? resolveAgenziaParentForAgent(caller, rows, linkRows) : null
+    if (agenzia) {
+      const ids = new Set(
+        filterProfiliInHierarchySubtree(profiloToGerarchiaRow(agenzia, agenzia.invitato_da), rows, linkRows).map(
+          (row) => row.id,
+        ),
+      )
+      esistenti = esistenti.filter((row) => ids.has(row.id) || row.invitato_da === callerId)
+    } else {
+      esistenti = esistenti.filter((row) => row.invitato_da === callerId)
+    }
+  }
+  esistenti.sort((a, b) => (a.societa || a.nome_completo || '').localeCompare(b.societa || b.nome_completo || '', 'it'))
+  if (esistenti[0]) return { id: esistenti[0].id, creato: false }
+
+  const email = `rivenditore-${crypto.randomUUID()}@manuale.ladiva.local`
+  const { data: created, error: createErr } = await svc.auth.admin.createUser({
+    email,
+    password: crypto.randomUUID() + crypto.randomUUID(),
+    email_confirm: true,
+    user_metadata: {
+      registration_flow: 'portale_self',
+      nome_completo: nome,
+      societa: nome,
+      invito_ruolo: 'rivenditore',
+      invito_da: callerId,
+      inserito_manualmente: true,
+    },
+  })
+  if (createErr || !created?.user?.id) {
+    console.error('inviti crea rivenditore', createErr?.message)
+    return { message: 'Non sono riuscito a creare il rivenditore' }
+  }
+  const nuovoId = created.user.id
+
+  for (let attempt = 0; attempt < 6; attempt++) {
+    const { data: row } = await svc.from('profili').select('id').eq('id', nuovoId).maybeSingle()
+    if (row) break
+    await new Promise((resolve) => setTimeout(resolve, 150))
+  }
+  await svc.from('profili').update({
+    ruolo: 'rivenditore',
+    societa: nome,
+    nome_completo: nome,
+    registrazione_approvata: true,
+    invitato_da: callerId,
+  }).eq('id', nuovoId)
+
+  await svc.from('connessioni_utente_operatore').upsert(
+    [
+      { utente_id: callerId, operatore_id: nuovoId },
+      { utente_id: nuovoId, operatore_id: callerId },
+    ],
+    { onConflict: 'utente_id,operatore_id', ignoreDuplicates: true },
+  )
+  await propagaAssociazioneSede(
+    svc,
+    { id: callerId, ruolo: callerRuolo },
+    { id: nuovoId, ruolo: 'rivenditore' },
+    'add',
+  )
+
+  return { id: nuovoId, creato: true }
 }
 
 export async function POST(request: NextRequest) {
@@ -41,7 +140,7 @@ export async function POST(request: NextRequest) {
     return jsonResponse(false, 'Profilo non trovato', 403)
   }
 
-  let body: { ruolo_invitato?: string; multi_uso?: boolean; associato_a?: string; seguito_id?: string }
+  let body: { ruolo_invitato?: string; multi_uso?: boolean; associato_a?: string; seguito_id?: string; nuovo_rivenditore?: string }
   try {
     body = await request.json()
   } catch {
@@ -58,8 +157,11 @@ export async function POST(request: NextRequest) {
   }
 
   const multiUso = body.multi_uso === true
-  const associatoA = pulisci(body.associato_a)
-  const seguitoId = pulisci(body.seguito_id)
+  const nuovoRivenditore = pulisci(body.nuovo_rivenditore).slice(0, 180)
+  const associatoA = nuovoRivenditore ? '' : pulisci(body.associato_a)
+  const seguitoId = nuovoRivenditore ? '' : pulisci(body.seguito_id)
+  let rivenditoreCreato = false
+  let rivenditoreEsistente = false
   const isPrivileged = ruoloInvitante === 'admin' || ruoloInvitante === 'manager'
   const canChooseCompanyParent =
     ruoloInvitante === 'agenzia' || ruoloInvitante === 'agente' || ruoloInvitante === 'back_office'
@@ -74,6 +176,17 @@ export async function POST(request: NextRequest) {
   let sedeScelta: ProfiloGerarchiaRow | null = null
   let rowsInvito: ProfiloGerarchiaRow[] = []
   let linkRowsInvito: { utente_id: string; operatore_id: string }[] = []
+  if (nuovoRivenditore) {
+    if (ruoloInvitato !== 'distributore' || !RUOLI_CREA_RIVENDITORE.has(ruoloInvitante)) {
+      return jsonResponse(false, 'Non puoi creare un rivenditore per questo invito', 403)
+    }
+    const esito = await rivenditorePerInvitoVenditore(svc, user.id, ruoloInvitante, nuovoRivenditore)
+    if ('message' in esito) return jsonResponse(false, esito.message, 400)
+    associatoAValidato = esito.id
+    rivenditoreCreato = esito.creato
+    rivenditoreEsistente = !esito.creato
+  }
+
   if (associatoA) {
     if (!isPrivileged && !canChooseCompanyParent) {
       return jsonResponse(false, 'Non puoi scegliere il collegamento per questo invito', 403)
@@ -176,5 +289,10 @@ export async function POST(request: NextRequest) {
     ? `${baseUrl}/registrazione?token=${token}&seguito=${seguitoValidato}`
     : `${baseUrl}/registrazione?token=${token}`
 
-  return jsonResponse(true, 'Link creato', 200, { link, token })
+  return jsonResponse(true, 'Link creato', 200, {
+    link,
+    token,
+    rivenditore_creato: rivenditoreCreato,
+    rivenditore_esistente: rivenditoreEsistente,
+  })
 }

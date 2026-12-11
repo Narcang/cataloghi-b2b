@@ -25,7 +25,9 @@ export default function InvitaUtente({
   const opzioni = ruoliInvitabili(ruoloCorrente)
   const [ruoloSelezionato, setRuoloSelezionato] = useState('')
   const [associatoA, setAssociatoA] = useState('')
+  const [nuovoRivenditore, setNuovoRivenditore] = useState('')
   const [operatoreId, setOperatoreId] = useState('')
+  const [nota, setNota] = useState<string | null>(null)
   const [multiUso, setMultiUso] = useState(false)
   const [loading, setLoading] = useState(false)
   const [link, setLink] = useState<string | null>(null)
@@ -57,11 +59,19 @@ export default function InvitaUtente({
       : parentCategoria === 'studio'
         ? copy.nessunStudioInvito
         : copy.nessunAgenteInvito
+  const puoCreareRivenditore =
+    parentCategoria === 'rivenditore' &&
+    (ruoloCorrente === 'admin' ||
+      ruoloCorrente === 'manager' ||
+      ruoloCorrente === 'agente' ||
+      ruoloCorrente === 'back_office')
+  const nomeNuovoRivenditore = nuovoRivenditore.trim()
 
   async function handleCrea() {
     setLoading(true)
     setError(null)
     setLink(null)
+    setNota(null)
     setCopiato(false)
 
     try {
@@ -72,8 +82,12 @@ export default function InvitaUtente({
         body: JSON.stringify({
           ruolo_invitato: ruoloSelezionato,
           multi_uso: multiUso,
-          ...(associatoA ? { associato_a: associatoA } : {}),
-          ...(operatoreId ? { seguito_id: operatoreId } : {}),
+          ...(nomeNuovoRivenditore
+            ? { nuovo_rivenditore: nomeNuovoRivenditore }
+            : associatoA
+              ? { associato_a: associatoA }
+              : {}),
+          ...(!nomeNuovoRivenditore && operatoreId ? { seguito_id: operatoreId } : {}),
         }),
       })
       const json = await res.json()
@@ -81,6 +95,8 @@ export default function InvitaUtente({
         setError(json.message ?? 'Errore nella creazione del link')
       } else {
         setLink(json.link)
+        if (json.rivenditore_creato) setNota(copy.invitaRivenditoreCreato)
+        else if (json.rivenditore_esistente) setNota(copy.invitaRivenditoreEsistente)
       }
     } catch {
       setError('Errore di rete')
@@ -115,8 +131,10 @@ export default function InvitaUtente({
             onChange={(e) => {
               setRuoloSelezionato(e.target.value)
               setAssociatoA('')
+              setNuovoRivenditore('')
               setOperatoreId('')
               setLink(null)
+              setNota(null)
             }}
             className="h-9 rounded-md border border-black/20 bg-white px-3 text-sm text-zinc-900 min-w-[220px]"
           >
@@ -147,6 +165,23 @@ export default function InvitaUtente({
             </select>
           </div>
         ) : null}
+        {puoCreareRivenditore ? (
+          <div className="flex flex-col gap-1 min-w-[220px] flex-1">
+            <label className="text-xs font-medium text-zinc-600 uppercase tracking-wide">
+              {copy.invitaCreaRivenditore}
+            </label>
+            <input
+              value={nuovoRivenditore}
+              onChange={(e) => {
+                setNuovoRivenditore(e.target.value)
+                setLink(null)
+                setNota(null)
+              }}
+              placeholder={copy.invitaCreaRivenditorePlaceholder}
+              className="h-9 rounded-md border border-black/20 bg-white px-3 text-sm text-zinc-900"
+            />
+          </div>
+        ) : null}
         <button
           type="button"
           onClick={handleCrea}
@@ -157,7 +192,7 @@ export default function InvitaUtente({
         </button>
       </div>
 
-      {associatoA && operatoriPerGenitore ? (
+      {associatoA && !nomeNuovoRivenditore && operatoriPerGenitore ? (
         <div className="flex flex-col gap-1 max-w-xl">
           <label className="text-xs font-medium text-zinc-600 uppercase tracking-wide">
             {etichettaOperatore}
@@ -198,6 +233,10 @@ export default function InvitaUtente({
       {error && (
         <p className="text-sm text-red-600">{error}</p>
       )}
+
+      {nota && !error ? (
+        <p className="text-sm text-emerald-400">{nota}</p>
+      ) : null}
 
       {link && (
         <div className="space-y-2">
