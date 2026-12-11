@@ -127,7 +127,7 @@ export default function CruscottoAccessi({ righe }: Props) {
   }
 
   return (
-    <section className="mt-16 border-t border-white/15 pt-10">
+    <section id="cruscotto" className="mt-16 scroll-mt-8 border-t border-white/15 pt-10">
       <h2 className="text-3xl md:text-4xl font-semibold text-zinc-900 tracking-tight">{copy.cruscotto}</h2>
       <p className="text-sm text-zinc-600 mt-2 max-w-2xl">{copy.cruscottoHelp}</p>
 

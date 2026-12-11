@@ -18,6 +18,7 @@ import {
   Users,
   Map,
   Mail,
+  Gauge,
   type LucideIcon,
 } from 'lucide-react'
 import { createClient } from '@/utils/supabase/client'
@@ -307,6 +308,18 @@ export default function Header() {
                       >
                         <Mail size={16} aria-hidden />
                         {labels.mailingList}
+                      </Link>
+                    ) : null}
+                    {profiloRuolo === 'admin' || profiloRuolo === 'manager' ? (
+                      <Link
+                        href="/dashboard/mailing-list#cruscotto"
+                        prefetch={false}
+                        className="ladiva-dropdown-item"
+                        role="menuitem"
+                        onClick={() => setAccountMenuOpen(false)}
+                      >
+                        <Gauge size={16} aria-hidden />
+                        {labels.cruscotto}
                       </Link>
                     ) : null}
                     <form action="/auth/signout" method="post" className="m-0 block w-full p-0">
